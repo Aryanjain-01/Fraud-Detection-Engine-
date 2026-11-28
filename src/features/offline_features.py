@@ -83,7 +83,7 @@ def engineer_point_in_time_features(df: pd.DataFrame) -> pd.DataFrame:
 
     # Rolling windows are computed per card on its datetime index. closed='left'
     # excludes the current row, including when timestamps are equal.
-    for _, indices in result.groupby("cc_num", sort=False).groups.items():
+    for indices in result.groupby("cc_num", sort=False).groups.values():
         card = result.loc[indices].sort_values("trans_date_trans_time", kind="mergesort")
         times = pd.DatetimeIndex(card["trans_date_trans_time"])
         for feature, window in [("tx_count_10m", "10min"), ("tx_count_1h", "1h")]:

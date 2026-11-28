@@ -17,11 +17,19 @@ dependencies = [
     "lightgbm",
     "mlflow",
     "joblib",
+    "fastapi",
+    "uvicorn",
+    "pydantic",
+    "redis",
+    "shap",
+    "httpx",
+    "fakeredis",
 ]
 
 [tool.ruff]
 line-length = 88
 target-version = "py310"
+extend-exclude = ["src/training/tempCodeRunnerFile.py"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

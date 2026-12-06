@@ -11,6 +11,51 @@
 .syn-banner {display:flex;gap:14px;align-items:center;padding:12px 0 18px;border-bottom:1px solid var(--orb-edge)}
 .syn-banner h1 {margin:0;padding:0;font:650 clamp(21px,3vw,36px)/1.2 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase}
 .syn-mark {width:40px;height:23px;flex:none;border:2px solid var(--orb-accent);border-radius:50%;transform:rotate(-30deg);background:radial-gradient(circle,var(--orb-accent) 0 4px,transparent 5px)}
+.st-key-syndicate_view button {min-height:44px; min-width:118px; padding:0 16px; font-weight:600}
+.st-key-syndicate_view button:is([aria-checked="true"], [aria-pressed="true"]) {
+  background:var(--orb-accent) !important;
+  border-color:var(--orb-accent) !important;
+  color:light-dark(#fff, #081721) !important;
+}
+.mock-card {
+  --card-ink: #c2d3e3;
+  position: relative;
+  overflow: hidden;
+  min-height: 162px;
+  padding: 17px 20px;
+  border: 1px solid #ffffff38;
+  border-radius: 15px;
+  background: linear-gradient(120deg, #293a4d, #172533);
+  color: #fff;
+}
+.st-key-mock_card_amex .mock-card {background:linear-gradient(120deg,#19497d,#142745)}
+.st-key-mock_card_hsbc .mock-card {background:linear-gradient(120deg,#8c263c,#46192b)}
+.st-key-mock_card_dbs .mock-card {background:linear-gradient(120deg,#4c344e,#262338)}
+.st-key-mock_card_hdfc .mock-card {background:linear-gradient(120deg,#1c554e,#17342e)}
+.mock-card::before {
+  position: absolute;
+  inset: 0;
+  background: repeating-radial-gradient(ellipse at 105% 105%, transparent 0 15px, #ffffff12 16px 17px);
+  mask-image: linear-gradient(to left, #000, transparent 62%);
+  pointer-events: none;
+  content: "";
+}
+.mock-card-selected {outline:2px solid var(--orb-accent);outline-offset:-2px}
+.mock-card-top {position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mock-card-top strong {font-size:clamp(17px,2vw,23px);font-weight:650}
+.mock-card-chip {
+  width:30px;
+  height:22px;
+  flex:none;
+  border:1px solid #f9dfae;
+  border-radius:5px;
+  background:linear-gradient(90deg,transparent 45%,#76593a 48% 52%,transparent 55%),
+             linear-gradient(0deg,#c39c6d 30%,#76593a 33% 35%,#ecd5a1 38% 62%,#76593a 65% 67%,#d9bb87 70%);
+}
+.mock-card-number {position:relative;margin:19px 0 9px;font:500 20px/1.2 ui-monospace,monospace;letter-spacing:.09em}
+.mock-card-status {position:relative;color:var(--card-ink);font-size:13px}
+[class*="st-key-mock_card_"] button {min-height:44px}
+[class*="st-key-mock_card_"] button:disabled {color:var(--orb-accent);border-color:var(--orb-accent)}
 .ops-head {display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 12px;font-weight:600}
 .ops-head time,.ops-card small {font:12px/1.5 system-ui;color:var(--orb-muted)}
 .ops-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}

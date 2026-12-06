@@ -15,6 +15,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 from psycopg.rows import dict_row
 
+from dashboard.cardholder import render_cardholder
 from src.monitoring.drift import evaluate_drift
 from src.simulator.stream_replay import row_to_payload
 
@@ -175,11 +176,25 @@ def analytical_charts(recent, summary, buckets, minutes, bucket_minutes):
         performance.info("Awaiting a decision.")
 
 
+def retain_dashboard_view(previous: str) -> None:
+    if st.session_state.syndicate_view is None:
+        st.session_state.syndicate_view = previous
+
+
 def main() -> None:
     st.set_page_config(page_title="Syndicate", layout="wide")
     st.html(Path(__file__).with_name("syndicate.css"))
     st.html('<header class="syn-banner"><span class="syn-mark" aria-hidden="true"></span>'
             '<h1>Syndicate</h1></header>')
+    view = st.segmented_control(
+        "Dashboard view", ["Operations", "Cardholder"], default="Operations",
+        key="syndicate_view", label_visibility="collapsed",
+        on_change=retain_dashboard_view,
+        args=(st.session_state.get("syndicate_view", "Operations"),),
+    )
+    if view == "Cardholder":
+        render_cardholder()
+        return
     state = st.session_state
     state.setdefault("demo_running", False)
     state.setdefault("demo_index", 0)

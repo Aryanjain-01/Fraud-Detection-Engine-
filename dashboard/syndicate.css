@@ -1,0 +1,20 @@
+.stApp {
+  --orb-accent: light-dark(#155bb4, #79e7e1);
+  --orb-panel: light-dark(#fff, #102632);
+  --orb-muted: light-dark(#486173, #aec4cf);
+  --orb-edge: light-dark(#c6d5df, #314854);
+  --orb-ok: light-dark(#106542, #84e9ad);
+  --orb-otp: light-dark(#825000, #ffd18c);
+  --orb-block: light-dark(#ae2843, #ffa6a2);
+}
+.stMainBlockContainer {max-width:1440px;padding-top:4rem}
+.syn-banner {display:flex;gap:14px;align-items:center;padding:12px 0 18px;border-bottom:1px solid var(--orb-edge)}
+.syn-banner h1 {margin:0;padding:0;font:650 clamp(21px,3vw,36px)/1.2 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.syn-mark {width:40px;height:23px;flex:none;border:2px solid var(--orb-accent);border-radius:50%;transform:rotate(-30deg);background:radial-gradient(circle,var(--orb-accent) 0 4px,transparent 5px)}
+.ops-head {display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 12px;font-weight:600}
+.ops-head time,.ops-card small {font:12px/1.5 system-ui;color:var(--orb-muted)}
+.ops-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ops-card {min-width:0;padding:13px 17px;background:var(--orb-panel);border:1px solid var(--orb-edge);border-radius:10px}
+.ops-card span {display:block;font:500 13px/1.4 system-ui;color:var(--orb-muted)}
+.ops-card strong {display:block;font:500 clamp(19px,2.1vw,31px)/1.65 ui-monospace,monospace;letter-spacing:-.06em;overflow-wrap:anywhere;color:var(--tone,inherit)}
+@media(max-width:800px){.ops-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ops-card{padding:11px 13px}}

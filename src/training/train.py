@@ -7,10 +7,10 @@ from typing import Any
 import joblib
 import mlflow
 import mlflow.sklearn
-import numpy as np
 import pandas as pd
 from lightgbm import LGBMClassifier
 from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
@@ -36,23 +36,24 @@ FEATURES = NUMERIC_FEATURES + CATEGORICAL_FEATURES
 
 
 def build_preprocessor(scale_numeric: bool = False) -> ColumnTransformer:
-    """Build the numeric and categorical preprocessing stage."""
+    if scale_numeric:
+        num_transformer = Pipeline(
+            steps=[
+                ("imputer", SimpleImputer(strategy="median")),
+                ("scaler", StandardScaler()),
+            ]
+        )
+    else:
+        num_transformer = SimpleImputer(strategy="median")
+
+    cat_transformer = OneHotEncoder(handle_unknown="ignore", sparse_output=False)
+
     return ColumnTransformer(
         transformers=[
-            (
-                "numeric",
-                StandardScaler() if scale_numeric else "passthrough",
-                NUMERIC_FEATURES,
-            ),
-            (
-                "categorical",
-                OneHotEncoder(handle_unknown="ignore", sparse_output=False),
-                CATEGORICAL_FEATURES,
-            ),
-        ],
-        remainder="drop",
+            ("num", num_transformer, NUMERIC_FEATURES),
+            ("cat", cat_transformer, CATEGORICAL_FEATURES),
+        ]
     )
-
 
 def train_and_log(
     model_name: str,
@@ -83,7 +84,12 @@ def train_and_log(
         mlflow.log_param("validation_target_fpr", 0.01)
         mlflow.log_metrics({key: float(value) for key, value in metrics.items()})
         mlflow.log_metric("validation_recall_at_1pct_fpr", best_recall)
-        mlflow.sklearn.log_model(pipeline, artifact_path="model")
+        mlflow.log_metrics(metrics)
+        mlflow.sklearn.log_model(
+            pipeline,
+            name="model",
+            serialization_format=mlflow.sklearn.SERIALIZATION_FORMAT_CLOUDPICKLE,
+        )
     return pipeline, threshold, metrics
 
 

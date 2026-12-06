@@ -24,6 +24,9 @@ dependencies = [
     "shap",
     "httpx",
     "fakeredis",
+    "psycopg[binary]",
+    "streamlit",
+    "prometheus-client",
 ]
 
 [tool.ruff]

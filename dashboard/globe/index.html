@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transaction globe</title>
+<style>
+html{color-scheme:light dark;--panel:light-dark(#fff,#102632);--base:light-dark(#eef3f6,#081721);--text:light-dark(#112d40,#eff9fa);--muted:light-dark(#486173,#aec4cf);--edge:light-dark(#c6d5df,#314854);--accent:light-dark(#155bb4,#79e7e1);--ok:light-dark(#106542,#84e9ad);--otp:light-dark(#825000,#ffd18c);--block:light-dark(#ae2843,#ffa6a2)}
+*{box-sizing:border-box}body{margin:0;color:var(--text);font:14px/1.4 Inter,system-ui,sans-serif}
+main{display:grid;grid-template-columns:minmax(225px,1fr) minmax(0,1.65fr);border:1px solid var(--edge);border-radius:14px;overflow:hidden;background:var(--panel)}
+.map{grid-column:2;grid-row:1;position:relative;min-height:395px;isolation:isolate;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--accent) 12%,var(--panel)),var(--panel) 74%);overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+.eyebrow{font:550 11px/1.5 ui-monospace,monospace;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+h2{font:500 clamp(30px,4vw,55px)/1.08 system-ui;letter-spacing:-.055em;margin:6px 0 16px}
+.legend,.reset{position:absolute;z-index:1;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:7px}
+.reset{right:12px;top:12px;padding:7px 10px;cursor:pointer}
+.legend{bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:12px;padding:5px 10px;font-size:12px}
+.legend span:before,.flag:before{content:"";display:inline-block;background:var(--ink);width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:middle}.a{--ink:var(--ok)}.o{--ink:var(--otp)}.b{--ink:var(--block)}.b:before{border-radius:0}.o:before{border-radius:0;transform:rotate(45deg)}
+aside{grid-column:1;grid-row:1;padding:clamp(16px,3vw,32px)}.event{border-top:1px solid var(--edge);padding:9px 0}
+.first,.second{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.first strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:550}.amount{white-space:nowrap;font-variant-numeric:tabular-nums}.second{margin-top:4px;font:11px ui-monospace,monospace;color:var(--muted)}.flag{color:var(--ink)}.empty{color:var(--muted)}
+@media(max-width:660px){main{grid-template-columns:1fr}.map{grid-column:1;grid-row:2;min-height:285px}aside{grid-row:1;padding:16px 20px 4px}.event:nth-child(n+3){display:none}}
+</style>
+<main><section class="map">
+<button class="reset" title="Center on the newest mapped purchase">Recenter</button>
+<canvas tabindex="0" aria-label="Merchant location globe. Drag or use arrow keys to rotate. Recent decisions are listed alongside."></canvas>
+<div class="legend"><span class="a">Approved</span><span class="o">OTP</span><span class="b">Blocked</span></div></section>
+<aside><div class="eyebrow">Transaction network</div><h2>Global activity</h2><div id="feed"></div><small class="empty" id="note"></small></aside></main>
+<script>
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d'), feed=document.querySelector('#feed');
+const styles={APPROVE:['Approved','ok','a'],STEP_UP_OTP:['OTP required','otp','o'],BLOCK:['Blocked','block','b']};
+// Resolve CSS colors for Canvas whenever Streamlit sends a theme change.
+const colors={}, probe=document.createElement('span');
+probe.hidden=true; document.body.append(probe);
+function applyTheme(theme){
+ const scheme=theme?.base || (theme?.backgroundColor?.toLowerCase()==='#081721'?'dark':'light');
+ document.documentElement.style.colorScheme=scheme;
+ for(const token of ['panel','base','text','muted','edge','accent','ok','otp','block']){
+   probe.style.color='var(--'+token+')'; colors[token]=getComputedStyle(probe).color;
+ }
+}
+applyTheme();
+const rad=Math.PI/180, money=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+let lon=-99, lat=33, events=[], land=[], width=0,height=0,dirty=true, pointer=null,firstMap=true;
+const message=(type,fields={})=>parent.postMessage({isStreamlitMessage:true,type:'streamlit:'+type,...fields},'*');
+function vector(x,y){const a=x*rad,b=y*rad;return [Math.cos(b)*Math.cos(a),Math.cos(b)*Math.sin(a),Math.sin(b)]}
+fetch('land.json').then(r=>r.json()).then(points=>{land=points.map(([x,y])=>vector(x,y));dirty=true});
+function elem(tag,cls,txt){const e=document.createElement(tag);e.className=cls;e.textContent=txt;return e}
+function recenter(){if(events.length){lon=events[0].merch_long;lat=events[0].merch_lat}dirty=true}
+document.querySelector('.reset').onclick=recenter;
+function render(rows){
+ events=rows.filter(e=>Number.isFinite(e.merch_lat)&&Number.isFinite(e.merch_long));
+ if(firstMap && events.length){recenter();firstMap=false}
+ feed.replaceChildren();
+ rows.slice(0,5).forEach(e=>{
+   const [label,,cls]=styles[e.decision], box=elem('div','event',''), top=elem('div','first',''), sub=elem('div','second','');
+   top.append(elem('strong','',e.merchant.replace(/^fraud_/,'')),elem('span','amount',money.format(e.amt)));
+   sub.append(elem('span','flag '+cls,label),elem('time','',new Date(e.created_at).toLocaleTimeString()));
+   box.append(top,sub);feed.append(box);
+ });
+ document.querySelector('#note').textContent=events.length?'':(rows.length?'New purchases appear on the globe as their locations arrive.':'Start the demo to see scored purchases.');
+ dirty=true;
+}
+window.addEventListener('message',e=>{if(e.source===parent && e.data.type==='streamlit:render'){applyTheme(e.data.theme);render(e.data.args.events||[])}});
+canvas.onpointerdown=e=>{pointer=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};
+canvas.onpointermove=e=>{if(!pointer)return;lon-=(e.clientX-pointer[0])*.38;lat=Math.max(-85,Math.min(85,lat+(e.clientY-pointer[1])*.38));pointer=[e.clientX,e.clientY];dirty=true};
+canvas.onlostpointercapture=()=>pointer=null;
+canvas.onkeydown=e=>{const delta={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,8],ArrowDown:[0,-8]}[e.key];if(delta){e.preventDefault();lon+=delta[0];lat=Math.max(-85,Math.min(85,lat+delta[1]));dirty=true}};
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function draw(){
+ const now=Date.now(), fresh=events.some(e=>now-e.created_at<8000);
+ if(!dirty && (!fresh||reduced.matches))return;
+ dirty=false;
+ const r=Math.min(height*.385,width*.37),x=width*.5,y=height*.52;
+ const a=lon*rad,b=lat*rad,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);
+ function project([u,v,w]){const k=u*ca+v*sa;return [x+r*(-u*sa+v*ca),y-r*(w*cb-k*sb),k*cb+w*sb]}
+ function ring(px,py,rr,color){ctx.beginPath();ctx.arc(px,py,rr,0,2*Math.PI);ctx.strokeStyle=color;ctx.stroke()}
+ ctx.clearRect(0,0,width,height);ctx.lineWidth=1;
+ for(let i=0;i<120;i++){ctx.fillStyle=colors.edge;ctx.fillRect((i*239.79)%width,(i*i*27.49)%height,1,1)}
+ ctx.setLineDash([1,6]);ring(x,y,r+22,colors.edge);ctx.setLineDash([]);
+ ring(x,y,r+12,colors.edge);
+ const shade=ctx.createRadialGradient(x-r*.4,y-r*.5,0,x,y,r);shade.addColorStop(0,colors.panel);shade.addColorStop(.83,colors.base);shade.addColorStop(1,colors.edge);ctx.fillStyle=shade;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill();
+ function grid(points){let visible=false;ctx.beginPath();for(const p of points){let [u,v,z]=project(p);if(z>0){if(visible)ctx.lineTo(u,v);else ctx.moveTo(u,v)}visible=z>0}ctx.strokeStyle=colors.edge;ctx.lineWidth=.55;ctx.stroke()}
+ for(let l=-150;l<=180;l+=30)grid(Array.from({length:61},(_,i)=>vector(l,i*3-90)));
+ for(let t=-60;t<=60;t+=30)grid(Array.from({length:121},(_,i)=>vector(i*3-180,t)));
+ ctx.fillStyle=colors.accent;for(const p of land){const [u,v,z]=project(p);if(z>0)ctx.fillRect(u,v,.65+z*1.2,.9+z*.9)}
+ for(const e of [...events].reverse()){
+   const [u,v,z]=project(vector(e.merch_long,e.merch_lat));if(z<=0)continue;
+   const color=colors[styles[e.decision][1]],age=now-e.created_at;ctx.lineWidth=1.5;
+   if(age>=0 && age<8000 && !reduced.matches){const phase=(age%1600)/1600;ctx.globalAlpha=(1-phase)*.85;ring(u,v,5+phase*19,color);ctx.globalAlpha=1}
+   ctx.fillStyle=color;ctx.beginPath();
+   if(e.decision==='BLOCK'){ctx.fillRect(u-4,v-4,8,8);ctx.strokeStyle=colors.panel;ctx.beginPath();ctx.moveTo(u-2,v-2);ctx.lineTo(u+2,v+2);ctx.moveTo(u+2,v-2);ctx.lineTo(u-2,v+2);ctx.stroke()}
+   else{ctx.arc(u,v,e.decision==='APPROVE'?2.4:4,0,2*Math.PI);ctx.fill()}
+ }
+}
+new ResizeObserver(()=>{const rect=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);width=rect.width;height=rect.height;canvas.width=width*d;canvas.height=height*d;ctx.setTransform(d,0,0,d,0,0);dirty=true;draw();message('setFrameHeight',{height:Math.ceil(document.querySelector('main').getBoundingClientRect().height)+2})}).observe(document.querySelector('main'));
+setInterval(()=>{if(!document.hidden)draw()},80);
+message('componentReady',{apiVersion:1});
+</script></html>

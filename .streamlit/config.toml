@@ -1,0 +1,21 @@
+[theme.light]
+primaryColor = "#155bb4"
+backgroundColor = "#eef3f6"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#112d40"
+greenColor = "#106542"
+orangeColor = "#825000"
+redColor = "#ae2843"
+chartCategoricalColors = ["#106542", "#ae2843", "#825000"]
+chartSequentialColors = ["#155bb4", "#164982", "#123854"]
+
+[theme.dark]
+primaryColor = "#79e7e1"
+backgroundColor = "#081721"
+secondaryBackgroundColor = "#102632"
+textColor = "#eff9fa"
+greenColor = "#84e9ad"
+orangeColor = "#ffd18c"
+redColor = "#ffa6a2"
+chartCategoricalColors = ["#84e9ad", "#ffa6a2", "#ffd18c"]
+chartSequentialColors = ["#79e7e1", "#52c6c2", "#329599"]

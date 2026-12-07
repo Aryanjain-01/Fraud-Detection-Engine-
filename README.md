@@ -5,7 +5,7 @@ It serves risk decisions through FastAPI, logs decisions asynchronously, and pro
 
 ## Live Syndicate Demo
 
-**[Open the public dashboard](https://resident-poker-chair-sparc.trycloudflare.com)**
+**[Open the public dashboard](https://performs-destiny-brands-eastern.trycloudflare.com)**
 
 Open **Transaction replay**, select **Global samples**, and click **Start demo** to watch synthetic purchases get scored on the globe. The demo runs through a temporary Cloudflare tunnel and is available while the host and tunnel are online.
 

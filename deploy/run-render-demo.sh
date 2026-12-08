@@ -22,7 +22,7 @@ trap stop_children EXIT
 trap 'exit 0' TERM INT
 
 mkdir -p "$MODEL_DIR"
-base64 --decode /etc/secrets/model.joblib.gz.b64 | gzip -d >"$MODEL_DIR/fraud_lgbm_pipeline.joblib"
+cat /etc/secrets/model-part-{1,2}.b64 | base64 --decode | gzip -d >"$MODEL_DIR/fraud_lgbm_pipeline.joblib"
 cp /etc/secrets/model_metadata.json "$MODEL_DIR/model_metadata.json"
 chmod 711 "$runtime_dir"
 install -d -o postgres -g postgres -m 700 "$runtime_dir/postgres"

@@ -27,6 +27,11 @@ DECISION_LABELS = {
     "STEP_UP_OTP": "Verification suggested",
     "BLOCK": "Flagged for review",
 }
+CHECK_SUMMARIES = {
+    "APPROVE": "No suspicious activity detected in this sample purchase.",
+    "STEP_UP_OTP": "This sample purchase needs additional verification.",
+    "BLOCK": "Suspicious activity flagged on this sample purchase.",
+}
 RULE_EXPLANATIONS = {
     "BLACKLISTED_MERCHANT": "The merchant matched the demo’s watchlist.",
     "IMPOSSIBLE_TRAVEL": "The purchases were too far apart for the time between them.",
@@ -81,11 +86,11 @@ def render_mock_card(card_key: str, name: str, last_four: str) -> None:
 
 def render_custom_card() -> None:
     state = st.session_state
-    with st.expander("Add a custom demo card"):
+    with st.expander("Enter sample card details", expanded=True):
         with st.form("cardholder_setup"):
-            nickname = st.text_input("Card nickname", value="Everyday card", max_chars=24)
-            last_four = st.text_input("Demo card last four digits", value="4242", max_chars=4)
-            submitted = st.form_submit_button("Use custom demo card")
+            nickname = st.text_input("Demo card nickname", value="Everyday card", max_chars=24)
+            last_four = st.text_input("Four sample digits", value="4242", max_chars=4)
+            submitted = st.form_submit_button("Use this demo card")
         if submitted:
             if not nickname.strip() or not re.fullmatch(r"[0-9]{4}", last_four):
                 st.error("Enter a nickname and exactly four demo digits.")
@@ -98,8 +103,11 @@ def render_custom_card() -> None:
 
 
 def render_cardholder() -> None:
-    st.subheader("Your demo cards")
-    st.caption("Choose a sample card to score purchases. All activity is simulated.")
+    st.subheader("Check a demo card")
+    st.caption(
+        "Enter sample card details or pick a mock card. "
+        "The check only covers simulated purchases. Use fictional details."
+    )
     state = st.session_state
     if "cardholder_ids" not in state:
         state.cardholder_ids = {key: f"demo_card_{uuid4().hex}" for key in MOCK_CARDS}
@@ -107,6 +115,12 @@ def render_cardholder() -> None:
         state.cardholder_activity = {}
         state.cardholder_reviews = {}
 
+    if "cardholder_custom" in state:
+        render_mock_card("custom", *state.cardholder_custom)
+    else:
+        render_custom_card()
+
+    st.subheader("Mock cards")
     items = list(MOCK_CARDS.items())
     for offset in range(0, len(items), 2):
         for column, (card_key, (name, last_four)) in zip(
@@ -114,20 +128,15 @@ def render_cardholder() -> None:
         ):
             with column:
                 render_mock_card(card_key, name, last_four)
-    if "cardholder_custom" in state:
-        render_mock_card("custom", *state.cardholder_custom)
-    else:
-        render_custom_card()
-
     active = state.cardholder_active
     name, last_four = state.cardholder_custom if active == "custom" else MOCK_CARDS[active]
     card_id = state.cardholder_ids[active]
     activity = state.cardholder_activity.setdefault(card_id, [])
-    st.subheader("Card activity")
+    st.subheader("Run a fraud check")
     st.text(f"{name}  •••• {last_four}")
     with st.form("cardholder_purchase"):
         scenario = st.selectbox("Sample purchase", list(SAMPLES))
-        submitted = st.form_submit_button("Score purchase", type="primary")
+        submitted = st.form_submit_button("Check sample purchase", type="primary")
     if submitted:
         try:
             purchase, score = score_sample(card_id, scenario)
@@ -140,10 +149,22 @@ def render_cardholder() -> None:
                 state.cardholder_reviews.pop(expired.transaction_id, None)
             st.rerun()
 
-    st.subheader("Recent purchases")
     if not activity:
-        st.info("Score a sample purchase to see it here.")
-    for purchase, score in activity:
+        st.info("Run a sample purchase to see the result for this card.")
+        return
+
+    purchase, score = activity[0]
+    st.subheader("Latest check")
+    summary = CHECK_SUMMARIES[score.decision]
+    show_status = {"APPROVE": st.success, "STEP_UP_OTP": st.warning, "BLOCK": st.error}
+    show_status[score.decision](summary)
+    st.caption(f"{purchase.merchant} · ${purchase.amt:,.2f} · Simulated purchase")
+    if score.decision != "APPROVE":
+        render_review(score)
+
+    if len(activity) > 1:
+        st.subheader("Earlier purchases")
+    for purchase, score in activity[1:]:
         label = DECISION_LABELS[score.decision]
         with st.expander(f"{purchase.merchant} · ${purchase.amt:,.2f} · {label}"):
             if score.decision == "APPROVE":

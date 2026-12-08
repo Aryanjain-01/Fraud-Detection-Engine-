@@ -5,9 +5,11 @@ It serves risk decisions through FastAPI, logs decisions asynchronously, and pro
 
 ## Live Syndicate Demo
 
-**[Open the public dashboard](https://performs-destiny-brands-eastern.trycloudflare.com)**
+**[Open the public dashboard](https://syndicate-fraud-demo.onrender.com/)**
 
-Open **Transaction replay**, select **Global samples**, and click **Start demo** to watch synthetic purchases get scored on the globe. The demo runs through a temporary Cloudflare tunnel and is available while the host and tunnel are online.
+Open **Transaction replay**, select **Global samples**, and click **Start demo** to watch synthetic purchases get scored on the globe. In **Cardholder**, select a mock card and check a sample purchase to see the decision and review guidance.
+
+The public demo runs on Render’s free tier. The first visit after inactivity can take about a minute while the service wakes up. Synthetic purchase history resets when the service restarts.
 
 ## Architecture
 
